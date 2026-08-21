@@ -6,6 +6,8 @@ from pydantic import BaseModel, EmailStr, Field
 # ============================================================
 # 1) UPCOMING TRIPS
 # ============================================================
+# --- UpcomingTripCreate / UpcomingTripUpdate now include price + dates ---
+
 class UpcomingTripCreate(BaseModel):
     destination_name: str
     description: Optional[str] = None
@@ -13,6 +15,9 @@ class UpcomingTripCreate(BaseModel):
     category: str
     trip_timing: Literal["next", "later"] = "later"
     thumbnail_url: Optional[str] = None
+    price: Optional[float] = None  # leave blank/0 for a free trip -- no payment step shown
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
 
 
 class UpcomingTripUpdate(BaseModel):
@@ -22,8 +27,43 @@ class UpcomingTripUpdate(BaseModel):
     category: Optional[str] = None
     trip_timing: Optional[Literal["next", "later"]] = None
     thumbnail_url: Optional[str] = None
+    price: Optional[float] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+
+# UpcomingTripOut is unchanged -- it already inherits from UpcomingTripCreate
+# and picks up price/start_date/end_date automatically.
 
 
+# --- BookSeatCreate / BookSeatOut now carry payment fields ---
+
+class BookSeatCreate(BaseModel):
+    trip_id: Optional[str] = None
+    name: str
+    address: Optional[str] = None
+    email: EmailStr
+    phone: str = Field(min_length=7, max_length=15)
+    # Only required when the selected trip has a price > 0. These come
+    # straight from Razorpay's checkout success callback on the frontend;
+    # the backend re-verifies the signature before trusting any of it.
+    razorpay_order_id: Optional[str] = None
+    razorpay_payment_id: Optional[str] = None
+    razorpay_signature: Optional[str] = None
+
+
+class BookSeatOut(BaseModel):
+    id: str
+    trip_id: Optional[str] = None
+    name: str
+    address: Optional[str] = None
+    email: str
+    phone: str
+    trip_price: Optional[float] = None
+    payment_status: Literal["not_required", "pending", "paid", "failed"] = "not_required"
+    razorpay_order_id: Optional[str] = None
+    razorpay_payment_id: Optional[str] = None
+    created_at: datetime
+    
 class UpcomingTripOut(UpcomingTripCreate):
     id: str
     created_at: datetime

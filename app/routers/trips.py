@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException, Query
 from app.db import supabase
 from app.schemas import UpcomingTripCreate, UpcomingTripUpdate, UpcomingTripOut
 
-router = APIRouter(prefix="/trips", tags=["Upcoming Trips (Next Trip)"])
+router = APIRouter(prefix="/trips", tags=["Upcoming Trips (Next Trip)"]) 
 TABLE = "upcoming_trips"
 
 
