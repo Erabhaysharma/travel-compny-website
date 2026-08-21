@@ -7,3 +7,4 @@ google-api-python-client==2.144.0
 google-auth==2.34.0
 email-validator==2.2.0
 razorpay==1.4.2
+setuptools
