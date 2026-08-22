@@ -108,10 +108,25 @@ class BookSeatCreate(BaseModel):
     address: Optional[str] = None
     email: EmailStr
     phone: str = Field(min_length=7, max_length=15)
+    # Only required when the selected trip has a price > 0. These come
+    # straight from Razorpay's checkout success callback on the frontend;
+    # the backend re-verifies the signature before trusting any of it.
+    razorpay_order_id: Optional[str] = None
+    razorpay_payment_id: Optional[str] = None
+    razorpay_signature: Optional[str] = None
 
 
-class BookSeatOut(BookSeatCreate):
+class BookSeatOut(BaseModel):
     id: str
+    trip_id: Optional[str] = None
+    name: str
+    address: Optional[str] = None
+    email: str
+    phone: str
+    trip_price: Optional[float] = None
+    payment_status: Literal["not_required", "pending", "paid", "failed"] = "not_required"
+    razorpay_order_id: Optional[str] = None
+    razorpay_payment_id: Optional[str] = None
     created_at: datetime
 
 
