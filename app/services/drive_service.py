@@ -78,8 +78,10 @@ def fetch_images_from_folder(drive_link: str) -> list[dict]:
                 {
                     "id": file_id,
                     "name": f.get("name"),
-                    # Direct-view URL usable in <img src="">
-                    "url": f"https://drive.google.com/uc?export=view&id={file_id}",
+                    # drive.google.com/thumbnail is the most reliable public
+                    # hotlink format for a publicly-shared file -- more
+                    # consistent than uc?export=view or the lh3 domain.
+                    "url": f"https://drive.google.com/thumbnail?id={file_id}&sz=w1000",
                     "thumbnail_url": f.get("thumbnailLink"),
                 }
             )

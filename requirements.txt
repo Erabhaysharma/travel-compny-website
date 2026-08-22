@@ -8,3 +8,4 @@ google-auth==2.34.0
 email-validator==2.2.0
 razorpay>=2.0.0
 setuptools>=70,<82
+apscheduler==3.10.4

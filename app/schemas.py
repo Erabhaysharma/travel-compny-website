@@ -63,7 +63,7 @@ class BookSeatOut(BaseModel):
     razorpay_order_id: Optional[str] = None
     razorpay_payment_id: Optional[str] = None
     created_at: datetime
-    
+
 class UpcomingTripOut(UpcomingTripCreate):
     id: str
     created_at: datetime
@@ -153,5 +153,55 @@ class ExploreDestinationOut(BaseModel):
     gallery_drive_link: Optional[str] = None
     gallery_images: list = []
     gallery_synced_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+# ============================================================
+# SERVICES ("More Than Just Travel" section)
+# ============================================================
+class ServiceCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+
+
+class ServiceUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+
+
+class ServiceOut(BaseModel):
+    id: str
+    title: str
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+# ============================================================
+# FACILITIES ("Travel Made Comfortable" section)
+# ============================================================
+class FacilityCreate(BaseModel):
+    title: str
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+    sort_order: int = 0  # lower numbers show first
+
+
+class FacilityUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+    sort_order: Optional[int] = None
+
+
+class FacilityOut(BaseModel):
+    id: str
+    title: str
+    description: Optional[str] = None
+    image_url: Optional[str] = None
+    sort_order: int
     created_at: datetime
     updated_at: datetime

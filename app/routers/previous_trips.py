@@ -1,39 +1,27 @@
-from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException
 from app.db import supabase
 from app.schemas import PreviousTripCreate, PreviousTripUpdate, PreviousTripOut
-from app.services.drive_service import fetch_images_from_folder
+from app.services.gallery_service import sync_gallery_for_row
 
 router = APIRouter(prefix="/previous-trips", tags=["Previous Trips"])
 TABLE = "previous_trips"
 
 
-def _sync_gallery_if_link_present(row: dict) -> dict:
-    """If a gallery_drive_link exists, pull images from Drive and cache them."""
-    link = row.get("gallery_drive_link")
-    if not link:
-        return row
-    try:
-        images = fetch_images_from_folder(link)
-        update = {
-            "gallery_images": images,
-            "gallery_synced_at": datetime.now(timezone.utc).isoformat(),
-        }
-        res = supabase.table(TABLE).update(update).eq("id", row["id"]).execute()
-        return res.data[0]
-    except Exception:
-        # Don't fail the whole request if Drive sync hiccups (bad link,
-        # folder not shared with service account, quota, etc.) — the trip
-        # record itself still saves fine, gallery just stays empty for now.
-        return row
-
-
 @router.post("", response_model=PreviousTripOut)
 def create_previous_trip(payload: PreviousTripCreate):
-    """Admin: log a completed trip. Gallery images auto-fetch from the Drive link."""
+    """
+    Admin: log a completed trip. If a Drive link is set, images are fetched
+    right away for immediate feedback -- and the background scheduler will
+    keep re-checking it automatically after that, so new photos added to
+    the folder later still show up without anyone touching the API again.
+    """
     res = supabase.table(TABLE).insert(payload.model_dump()).execute()
     row = res.data[0]
-    row = _sync_gallery_if_link_present(row)
+    if row.get("gallery_drive_link"):
+        try:
+            row = sync_gallery_for_row(TABLE, row)
+        except Exception:
+            pass  # not fatal -- the background sync will retry within a few minutes
     return row
 
 
@@ -62,17 +50,27 @@ def update_previous_trip(trip_id: str, payload: PreviousTripUpdate):
         raise HTTPException(status_code=404, detail="Previous trip not found")
     row = res.data[0]
     if "gallery_drive_link" in updates:
-        row = _sync_gallery_if_link_present(row)
+        try:
+            row = sync_gallery_for_row(TABLE, row)
+        except Exception:
+            pass
     return row
 
 
 @router.post("/{trip_id}/sync-gallery", response_model=PreviousTripOut)
 def resync_gallery(trip_id: str):
-    """Admin: manually re-pull images from Drive (e.g. after adding new photos to the folder)."""
+    """
+    Optional: force an immediate re-sync instead of waiting for the next
+    scheduled run. Not required for normal use -- the background job
+    already covers this automatically every few minutes.
+    """
     res = supabase.table(TABLE).select("*").eq("id", trip_id).execute()
     if not res.data:
         raise HTTPException(status_code=404, detail="Previous trip not found")
-    row = _sync_gallery_if_link_present(res.data[0])
+    try:
+        row = sync_gallery_for_row(TABLE, res.data[0])
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Could not sync gallery from Drive: {e}")
     return row
 
 
